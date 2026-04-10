@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Calculatrice Erlang</title>
+
+  <style>
+    /* === STYLE GENERAL === */
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f0f4f8;
+      padding: 20px;
+    }
+
+    /* === EN-TETE === */
+    .entete {
+      background-color: #1a3a6b;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      border-radius: 10px 10px 0 0;
+    }
+
+    .entete h1 {
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    .membre {
+      background-color: rgba(255,255,255,0.15);
+      margin: 4px auto;
+      padding: 5px 10px;
+      border-radius: 5px;
+      font-size: 13px;
+      max-width: 400px;
+    }
+
+    /* === FORMULAIRE === */
+    .formulaire {
+      background-color: white;
+      padding: 20px;
+      border-radius: 0 0 10px 10px;
+      border: 1px solid #ccc;
+    }
+
+    .titre-section {
+      font-size: 14px;
+      font-weight: bold;
+      color: #1a3a6b;
+      border-bottom: 2px solid #1a3a6b;
+      padding-bottom: 4px;
+      margin: 16px 0 10px 0;
+    }
+
+    /* === CHAMPS DE SAISIE === */
+    label {
+      display: block;
+      font-size: 13px;
+      color: #444;
+      margin-bottom: 3px;
+    }
+
+    input[type="number"] {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    /* === CHOIX DU SYSTEME === */
+    .choix-systeme {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .choix-systeme label {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    /* === BOUTON === */
+    button {
+      width: 100%;
+      padding: 11px;
+      background-color: #1a3a6b;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+
+    button:hover { background-color: #245090; }
+
+    /* === RESULTATS === */
+    .resultats {
+      display: none;
+      margin-top: 16px;
+      background-color: #e8f0fc;
+      border-left: 4px solid #1a3a6b;
+      padding: 14px;
+      border-radius: 6px;
+      font-size: 14px;
+      line-height: 1.9;
+    }
+
+    .grand-nombre {
+      font-size: 28px;
+      font-weight: bold;
+      color: #1a3a6b;
+    }
+
+    /* === ERREUR === */
+    .erreur {
+      display: none;
+      background-color: #fdecea;
+      color: #b00020;
+      border-radius: 6px;
+      padding: 10px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    /* === EXPLICATION DE L'ALGO === */
+    .algo {
+      background-color: #f7f7f7;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 10px 14px;
+      font-family: monospace;
+      font-size: 12px;
+      line-height: 1.8;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- ========== EN-TETE ========== -->
+<div class="entete">
+  <div style="font-size:13px; color:#b5d4f4; margin-bottom:6px;">Télécommunications — Trafic téléphonique</div>
+  <h1>Calculatrice Erlang B &amp; C — Trouver N (nombre de canaux)</h1>
+  <div class="membre">NGUEPNANG WAKAM RAPHAEL MELVIN</div>
+  <div class="membre">NGOUPENDE GHISLAINE VANIA BRUNELLE</div>
+  <div class="membre">NGAPGEU SAA ERINA MANDELA</div>
+</div>
+
+<!-- ========== FORMULAIRE ========== -->
+<div class="formulaire">
+
+  <!-- CHOIX DU SYSTEME -->
+  <div class="titre-section">1. Choisir le système</div>
+  <div class="choix-systeme">
+    <label>
+      <input type="radio" name="systeme" value="B" checked onchange="changerSysteme()">
+      Erlang B — appel rejeté si occupé
+    </label>
+    <label>
+      <input type="radio" name="systeme" value="C" onchange="changerSysteme()">
+      Erlang C — appel mis en attente
+    </label>
+  </div>
+
+  <!-- VALEURS A SAISIR -->
+  <div class="titre-section">2. Entrer les valeurs</div>
+
+  <label>A — Trafic offert (en Erlangs)</label>
+  <input type="number" id="valA" value="10" min="0.1" step="0.1">
+
+  <label>Pr — Probabilité cible (en %)</label>
+  <input type="number" id="valPr" value="2" min="0.01" max="99" step="0.1">
+
+  <!-- Ce champ apparait seulement pour Erlang C -->
+  <div id="champH" style="display:none;">
+    <label>h — Durée moyenne d'un appel (en heures, ex: 0.05 = 3 min)</label>
+    <input type="number" id="valH" value="0.05" min="0.001" step="0.001">
+  </div>
+
+  <!-- BOUTON CALCUL -->
+  <div class="titre-section">3. Lancer le calcul</div>
+  <button onclick="calculer()">Calculer N</button>
+
+  <!-- ZONE D'ERREUR -->
+  <div class="erreur" id="zoneErreur"></div>
+
+  <!-- ZONE DE RESULTAT -->
+  <div class="resultats" id="zoneResultat"></div>
+
+  <!-- ALGORITHME EXPLIQUE -->
+  <div class="titre-section" style="margin-top:20px;">Algorithme utilisé (étape par étape)</div>
+  <div class="algo" id="zoneAlgo"></div>
+
+</div>
+
+
+<!-- ========== JAVASCRIPT ========== -->
+<script>
+
+  // -------------------------------------------------------
+  // ETAPE 1 : Afficher/cacher le champ "h" selon le système
+  // -------------------------------------------------------
+  function changerSysteme() {
+
+    // On lit quel système est coché (B ou C)
+    var systeme = document.querySelector('input[name="systeme"]:checked').value;
+
+    // Si c'est Erlang C, on montre le champ h, sinon on le cache
+    if (systeme === "C") {
+      document.getElementById("champH").style.display = "block";
+    } else {
+      document.getElementById("champH").style.display = "none";
+    }
+
+    // On efface les résultats précédents
+    document.getElementById("zoneResultat").style.display = "none";
+    document.getElementById("zoneErreur").style.display   = "none";
+
+    // On met à jour l'affichage de l'algorithme
+    afficherAlgo(systeme);
+  }
+
+
+  // -------------------------------------------------------
+  // ETAPE 2 : Afficher l'algorithme correspondant
+  // -------------------------------------------------------
+  function afficherAlgo(systeme) {
+
+    var texteB =
+      "ALGORITHME — Erlang B\n" +
+      "──────────────────────────────────────────\n" +
+      "Données : A (trafic en erlangs), Pr (probabilité en %)\n\n" +
+      "Étape 1 : Convertir Pr en décimal → pr = Pr / 100\n" +
+      "Étape 2 : Démarrer avec N = 1 et Pb = 1\n" +
+      "Étape 3 : Répéter tant que Pb > pr :\n" +
+      "    Pb = (A × Pb) / (N + A × Pb)   ← formule récursive\n" +
+      "    Si Pb ≤ pr → on a trouvé N, on s'arrête\n" +
+      "    Sinon     → N = N + 1 et on recommence\n" +
+      "Étape 4 : Calculer les résultats :\n" +
+      "    Trafic écoulé = A × (1 - Pb)\n" +
+      "    Trafic perdu  = A × Pb\n" +
+      "    Efficacité    = Trafic écoulé / N × 100";
+
+    var texteC =
+      "ALGORITHME — Erlang C\n" +
+      "──────────────────────────────────────────\n" +
+      "Données : A (erlangs), Pr (%), h (durée appel en heures)\n\n" +
+      "Étape 1 : Convertir Pr en décimal → pr = Pr / 100\n" +
+      "Étape 2 : N doit être > A, donc on démarre à N = ceil(A) + 1\n" +
+      "Étape 3 : Répéter tant que Pc > pr :\n" +
+      "    Calculer Pc avec la formule d'Erlang C\n" +
+      "    Si Pc ≤ pr → N trouvé, on s'arrête\n" +
+      "    Sinon     → N = N + 1 et on recommence\n" +
+      "Étape 4 : Calculer le temps moyen d'attente :\n" +
+      "    E[W] = (Pc × h) / (N - A)";
+
+    if (systeme === "B") {
+      document.getElementById("zoneAlgo").textContent = texteB;
+    } else {
+      document.getElementById("zoneAlgo").textContent = texteC;
+    }
+  }
+
+  // Afficher l'algorithme Erlang B au chargement de la page
+  afficherAlgo("B");
+
+
+  // -------------------------------------------------------
+  // ETAPE 3 : Calcul de la formule Erlang B (récursive)
+  // -------------------------------------------------------
+  function calculerErlangB(A, N) {
+    // On part de Pb = 1 et on applique la formule pour chaque canal k de 1 à N
+    var Pb = 1;
+    for (var k = 1; k <= N; k++) {
+      Pb = (A * Pb) / (k + A * Pb);
+    }
+    return Pb; // résultat : probabilité de blocage pour N canaux
+  }
+
+
+  // -------------------------------------------------------
+  // ETAPE 4 : Calcul de la formule Erlang C
+  // -------------------------------------------------------
+  function calculerErlangC(A, N) {
+    // Condition obligatoire : N doit être supérieur à A
+    if (N <= A) return 1;
+
+    // Calcul de la somme du dénominateur (termes k = 0 à N-1)
+    var terme = 1;
+    var somme = 1; // terme k=0 = 1
+    for (var k = 1; k <= N - 1; k++) {
+      terme = terme * A / k;
+      somme = somme + terme;
+    }
+
+    // Terme pour k = N
+    var termeN  = terme * A / N;
+    var facteur = N / (N - A);
+    var numerateur = termeN * facteur;
+
+    return numerateur / (somme + numerateur); // probabilité d'attente
+  }
+
+
+  // -------------------------------------------------------
+  // ETAPE 5 : Fonction principale déclenchée par le bouton
+  // -------------------------------------------------------
+  function calculer() {
+
+    // --- Lire les valeurs saisies par l'utilisateur ---
+    var A  = parseFloat(document.getElementById("valA").value);
+    var Pr = parseFloat(document.getElementById("valPr").value);
+    var h  = parseFloat(document.getElementById("valH").value) || 0.05;
+    var systeme = document.querySelector('input[name="systeme"]:checked').value;
+
+    // --- Vérifier que les valeurs sont correctes ---
+    if (isNaN(A) || A <= 0) {
+      afficherErreur("Le trafic A doit être un nombre positif (ex: 10).");
+      return;
+    }
+    if (isNaN(Pr) || Pr <= 0 || Pr >= 100) {
+      afficherErreur("La probabilité Pr doit être entre 0 et 100 % (ex: 2).");
+      return;
+    }
+
+    var pr = Pr / 100; // convertir en décimal
+    var N, texteResultat;
+
+    // --- Choisir le bon calcul selon le système ---
+    if (systeme === "B") {
+      texteResultat = calculerB(A, pr, Pr);
+    } else {
+      texteResultat = calculerC(A, pr, Pr, h);
+    }
+
+    // --- Afficher les résultats ---
+    document.getElementById("zoneResultat").innerHTML = texteResultat;
+    document.getElementById("zoneResultat").style.display = "block";
+    document.getElementById("zoneErreur").style.display   = "none";
+  }
+
+
+  // -------------------------------------------------------
+  // Calcul Erlang B : chercher le bon N
+  // -------------------------------------------------------
+  function calculerB(A, pr, PrAffiche) {
+
+    var N  = 0;
+    var Pb = 1; // on commence avec probabilité = 100%
+
+    // On augmente N jusqu'à ce que Pb soit assez petite
+    while (N < 500) {
+      N  = N + 1;
+      Pb = calculerErlangB(A, N); // recalcule Pb pour ce N
+      if (Pb <= pr) break;        // condition atteinte : on s'arrête
+    }
+
+    // Calculs complémentaires
+    var traficEcoule = A * (1 - Pb);
+    var traficPerdu  = A * Pb;
+    var efficacite   = (traficEcoule / N * 100).toFixed(1);
+
+    // Construire le texte de résultat
+    return (
+      "<div class='grand-nombre'>" + N + " canaux nécessaires</div>" +
+      "<hr style='border:none;border-top:1px solid #aac;margin:10px 0'>" +
+      "<b>Système :</b> Erlang B (appels perdus)<br>" +
+      "<b>Trafic offert A :</b> " + A + " erlangs<br>" +
+      "<b>Probabilité cible Pr :</b> " + PrAffiche + " %<br>" +
+      "<b>Probabilité de blocage Pb :</b> " + (Pb * 100).toFixed(3) + " %<br>" +
+      "<b>Trafic écoulé :</b> " + traficEcoule.toFixed(3) + " erlangs<br>" +
+      "<b>Trafic perdu :</b> " + traficPerdu.toFixed(3) + " erlangs<br>" +
+      "<b>Efficacité du système :</b> " + efficacite + " %"
+    );
+  }
+
+
+  // -------------------------------------------------------
+  // Calcul Erlang C : chercher le bon N
+  // -------------------------------------------------------
+  function calculerC(A, pr, PrAffiche, h) {
+
+    // N doit obligatoirement être supérieur à A
+    var N  = Math.ceil(A) + 1;
+    var Pc = 1;
+    var trouve = false;
+
+    // On augmente N jusqu'à ce que Pc soit assez petite
+    while (N <= 500) {
+      Pc = calculerErlangC(A, N);
+      if (Pc <= pr) { trouve = true; break; }
+      N = N + 1;
+    }
+
+    if (!trouve) {
+      afficherErreur("Impossible de trouver N avec ces valeurs. Essayez une probabilité Pr plus grande.");
+      return "";
+    }
+
+    // Temps moyen d'attente en secondes
+    var tempsAttente = (Pc * h) / (N - A);
+    var tempsEnSecondes = (tempsAttente * 3600).toFixed(1);
+
+    return (
+      "<div class='grand-nombre'>" + N + " agents/canaux nécessaires</div>" +
+      "<hr style='border:none;border-top:1px solid #aac;margin:10px 0'>" +
+      "<b>Système :</b> Erlang C (file d'attente)<br>" +
+      "<b>Trafic offert A :</b> " + A + " erlangs<br>" +
+      "<b>Probabilité cible Pr :</b> " + PrAffiche + " %<br>" +
+      "<b>P(appel en attente) :</b> " + (Pc * 100).toFixed(3) + " %<br>" +
+      "<b>Durée moy. d'appel h :</b> " + h + " h (" + (h * 60).toFixed(1) + " min)<br>" +
+      "<b>Temps moyen d'attente E[W] :</b> " + tempsEnSecondes + " secondes<br>" +
+      "<b>Marge de sécurité (N − A) :</b> " + (N - A).toFixed(2)
+    );
+  }
+
+
+  // -------------------------------------------------------
+  // Afficher un message d'erreur
+  // -------------------------------------------------------
+  function afficherErreur(message) {
+    document.getElementById("zoneErreur").textContent  = message;
+    document.getElementById("zoneErreur").style.display = "block";
+    document.getElementById("zoneResultat").style.display = "none";
+  }
+
+</script>
+
+</body>
+</html>
